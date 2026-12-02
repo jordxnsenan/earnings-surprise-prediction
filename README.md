@@ -52,63 +52,94 @@ The final metrics and saved predictions are in [results/final_holdout/](results/
 
 One clear limitation that I identified with respect to the source data is that it's snapshot dates do not reliably show when every earnings value became publicly available, and some snapshots contain actual EPS before the listed publication date. I therefore decided to treat this as a retrospective classification study. The results do not establish how the models would perform on information available in real time or as part of a trading strategy.
 
-## Repository layout
+## Repository Layout
 
 ```text
 earnings-surprise-prediction/
-├── docs/                  # Dataset and model-selection notes
-├── notebooks/             # Analysis notebooks with saved outputs
-├── reports/               # Written course reports
-├── results/               # Metrics, comparisons and figures
-├── scripts/               # Utility scripts
-├── src/earnings_surprise/  # Main Python package
+├── docs/                   # Dataset and model-selection documentation
+├── notebooks/              # Original research notebooks
+├── notebooks_consolidated/ # Three final submission notebooks
+├── reports/                # Written course reports
+├── results/                # Reference metrics, predictions and figures
+├── scripts/                # Utility and submission packaging scripts
+├── src/earnings_surprise/  # Python implementation
 │   ├── clustering/
 │   ├── data/
 │   ├── evaluation/
 │   ├── models/
 │   ├── outliers/
 │   └── tuning/
-├── tests/                 # Automated tests
-└── pyproject.toml         # Dependencies and package settings
+├── tests/                  # Automated tests
+├── constraints.txt         # Reference dependency versions
+└── pyproject.toml          # Package configuration
 ```
+
+The three notebooks in `notebooks_consolidated/` contain the analysis intended for the final project assessment. I retained the original notebooks in the GitHub repository to preserve the individual stages of development.
+
+Raw and processed datasets are excluded from Git and the submission archive. The dataset preparation modules retrieve the pinned source revision and reconstruct the historical feature matrix locally.
 
 Raw and processed datasets are stored under `data/` on the local machine and are excluded from Git. The scripts below recreate those files.
 
 ## Installation
 
-The project supports Python 3.11 and 3.12. I used Python 3.12.16 on macOS 27.2.1 (arm64) during development.
+The project supports Python 3.11 and 3.12. I recommend Python 3.12 with the dependency versions specified in `constraints.txt`.
 
-I included `constraints.txt` to record the dependency versions used to reproduce my experiments. I recommend installing the project with these constraints when reproducing the reported results.
-
-Clone the current working branch and enter the project directory:
+Clone the repository:
 
 ```bash
-git clone --branch repository-organization https://github.com/jordxnsenan/earnings-surprise-prediction.git
-
+git clone https://github.com/jordxnsenan/earnings-surprise-prediction.git
 cd earnings-surprise-prediction
 ```
 
-Create an environment, install the package, and run the tests:
+If you are using the submitted ZIP archive, extract its contents and enter the extracted project directory instead.
+
+Create a virtual environment and install the project:
 
 ```bash
 python3.12 -m venv .venv
-
 source .venv/bin/activate
 
-ppython -m pip install -c constraints.txt -e ".[dev]"
-
+python -m pip install -c constraints.txt -e ".[dev]"
+python -m pip check
 python -m pytest -q
 ```
 
-Run the module commands below from the **repository root**. They use paths relative to that directory.
+The automated test suite contains 243 tests.
 
 ### Reproducibility Verification
 
-I verified the reference environment by installing the project in a fresh virtual environment using `constraints.txt`. All 243 automated tests passed.
+I developed the project using Python 3.12.16 on macOS 27.2.1 with an ARM64 processor. I verified the reference environment by installing the project in a fresh virtual environment and rebuilding the datasets from the pinned raw source.
 
-I then rebuilt the datasets from the pinned raw source in a separate directory. The reconstructed earnings events, source row mapping, prediction windows and historical feature matrix matched my original processed datasets exactly.
+The reconstructed datasets matched my original processed datasets exactly. After retraining the selected XGBoost configuration I reproduced the committed final holdout metrics, predicted labels and prediction probabilities.
 
-After retraining the selected XGBoost configuration and evaluating both baselines I reproduced the committed final holdout metrics and all 7,996 predicted labels for each model. The prediction probabilities also matched exactly. I performed these checks on macOS using an ARM64 processor.
+I also tested the project in a fresh Google Colab CPU environment using Python 3.12.13 on Linux (x86_64). All 243 automated tests passed. I executed the three consolidated notebooks using the reference artifacts and regenerated the experiments from the original dataset. The more computationally expensive experiments were run individually before displaying their regenerated results in the notebooks.
+
+Small differences occurred in the XGBoost results across the two platforms:
+
+| Final Holdout Metric | macOS Reference | Google Colab |
+| -------------------- | --------------: | -----------: |
+| Macro F1             |          0.6074 |       0.6111 |
+| Accuracy             |          64.32% |       64.64% |
+| ROC-AUC              |          0.6812 |       0.6808 |
+
+The main findings from the historical feature ablation experiments remained consistent. The exact cause of the numerical differences has not been isolated.
+
+I retained the original macOS results for the report and submitted notebook outputs. Regenerated results are stored separately, and computational measurements should be interpreted in the context of the hardware used for each run.
+
+## Manual Experiment Reproduction
+
+The commands below reproduce the individual experiments in their required order. After installing the project, create a separate working directory for regenerated datasets and experimental artifacts.
+
+From the repository root, with the virtual environment activated:
+
+```bash
+mkdir -p results/runs/final_submission
+cd results/runs/final_submission
+```
+
+Run the following experiment commands from this directory. The Python package is available through the editable installation, and all generated datasets and results will remain separate from the committed reference artifacts.
+
+The model benchmarks and hyperparameter searches involve repeated model fitting and can take considerably longer than the other experiments.
 
 ### Prepare the dataset
 
@@ -260,41 +291,51 @@ The notebooks contain the analysis and saved outputs. After generating the requi
 
 The EDA notebook can download and prepare the source data. The other notebooks mainly read saved metrics and figures generated by the Python modules. Run notebooks from the repository root or the `notebooks/` directory so their project-root checks can find the files.
 
+## Final Submission Notebooks
+
+The final analysis is organized into three notebooks under `notebooks_consolidated/`.
+
+| Notebook                                                                                                                | Contents                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [01 — Data and Unsupervised Analysis](notebooks_consolidated/01_data_and_unsupervised_analysis.ipynb)                   | Dataset preparation, leakage controls, clustering and outlier detection                                     |
+| [02 — Classification and Feature Selection](notebooks_consolidated/02_classification_and_feature_selection.ipynb)       | Chronological validation, classifier comparisons, mutual-information selection and computational efficiency |
+| [03 — Model Optimization and Final Evaluation](notebooks_consolidated/03_model_optimization_and_final_evaluation.ipynb) | Hyperparameter tuning, historical feature ablations and the reserved 2024 holdout                           |
+
+All three notebooks contain executed outputs corresponding to the results reported in the final report.
+
+### Reference Mode
+
+Each notebook defaults to:
+
+```python
+REPRODUCE = False
+```
+
+This mode displays the saved experimental artifacts and does not require model retraining or downloading the original dataset.
+
+After installing the project open the notebooks in VS Code or JupyterLab and select the project's virtual environment as the kernel, then execute them in numerical order.
+
+### Reproduction Mode
+
+To regenerate the experiments change the execution setting in a temporary copy of each notebook to:
+
+```python
+REPRODUCE = True
+```
+
+Run Notebook 1 first because it downloads the dataset and constructs the inputs required by the remaining notebooks.
+
+The reproduction mode writes datasets and experimental results under `results/runs/final_submission/`. The committed reference artifacts remain unchanged.
+
+The computational benchmarks and tuning searches may take substantially longer on machines with fewer available CPU cores (it was quite slow on my machine which is a Macbook Pro M3). The manual experiment commands documented above can also be used to execute these stages individually.
+
+The original research notebooks are available in the GitHub repository for additional detail.
+
 ## Google Colab
 
-I previously tested the EDA submission in Colab. The full reorganized workflow still needs a fresh Colab run before I can claim it has been verified there.
+I verified the complete project using a Python 3.12 CPU runtime in Google Colab.
 
-In a new Colab session, check the Python version first. The project requires Python 3.11 or 3.12.
-
-```python
-import sys
-
-print(sys.version)
-```
-
-With a compatible runtime, clone the working branch and install the package:
-
-```python
-!git clone --branch repository-organization https://github.com/jordxnsenan/earnings-surprise-prediction.git
-%cd /content/earnings-surprise-prediction
-%pip install -e ".[dev]"
-```
-
-If Colab asks for a runtime restart after installation, restart it and return to `/content/earnings-surprise-prediction`.
-
-Commands from the sections above can be run in Colab by placing `!` in front of each shell command. For example, to prepare the data:
-
-```python
-!python -m earnings_surprise.data.download
-!python -m earnings_surprise.data.inspect
-!python -m earnings_surprise.data.audit_snapshots
-!python -m earnings_surprise.data.events
-!python -m earnings_surprise.data.samples
-!python -m earnings_surprise.features
-!python -m earnings_surprise.evaluation.splits
-```
-
-The `.ipynb` files can be opened through Colab's GitHub notebook browser. They include saved outputs if you only need to review the completed analyses. When executing cells, keep the working directory at the project root and use the environment where the package is installed.
+The installation procedure uses an isolated virtual environment to avoid conflicts with Colab's preinstalled packages. Instructions for configuring the notebook kernel, executing the submission notebooks and regenerating the experiments are available in [docs/colab.md](docs/colab.md).
 
 ## Author
 
