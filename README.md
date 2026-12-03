@@ -74,7 +74,7 @@ earnings-surprise-prediction/
 └── pyproject.toml          # Package configuration
 ```
 
-The three notebooks in `notebooks_consolidated/` contain the analysis intended for the final project assessment. I retained the original notebooks in the GitHub repository to preserve the individual stages of development.
+The three consolidated notebooks in `notebooks_consolidated/` are the notebooks intended for final project assessment. They contain the required analyses and executed outputs corresponding to the final report. The seven original notebooks in `notebooks/` were created during development and have been retained in the GitHub repository to document the progression of my research and experiments.
 
 Raw and processed datasets are excluded from Git and the submission archive. The dataset preparation modules retrieve the pinned source revision and reconstruct the historical feature matrix locally.
 
